@@ -1,0 +1,21 @@
+{
+  "name": "SCOT Teal",
+  "dataColors": ["#1C9B86","#4FD9BE","#15746A","#2FA58F","#86D8C6","#E6C76A","#0E2F39","#9FC2BC"],
+  "background": "#0C2530",
+  "foreground": "#EAF6F1",
+  "tableAccent": "#1C9B86",
+  "good": "#53E6C2",
+  "neutral": "#E6C76A",
+  "bad": "#E08A8A",
+  "visualStyles": {
+    "*": {
+      "*": {
+        "background": [{ "color": { "solid": { "color": "#123F49" } }, "transparency": 0 }],
+        "border": [{ "color": { "solid": { "color": "#1C9B86" } }, "radius": 12, "show": true }],
+        "title": [{ "fontColor": { "solid": { "color": "#4FD9BE" } }, "fontSize": 12, "fontFamily": "Segoe UI Semibold" }],
+        "labels": [{ "color": { "solid": { "color": "#EAF6F1" } } }]
+      }
+    },
+    "page": { "*": { "background": [{ "color": { "solid": { "color": "#0C2530" } }, "transparency": 0 }] } }
+  }
+}
