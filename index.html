@@ -2,6 +2,7 @@
 <html lang="ar" dir="rtl">
 <head><meta charset="utf-8"><title>تحديث بيانات السجل الوطني لمرضى الفشل العضوي</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <style>
   *{margin:0;padding:0;box-sizing:border-box;font-family:'IBM Plex Sans Arabic','Tajawal',sans-serif;}
   :root{--green:#1C9B86;--mint:#4FD9BE;--ink:#FFFFFF;--muted:#9FC2BC;--cardA:#123F49;--cardB:#0E2F39;
@@ -156,25 +157,49 @@
 </div>
 <div class="ov" id="ov"><div class="card modal" id="modal"></div></div>
 <script>
+
 var icons={cross:'<path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/>',shield:'<path d="M12 3l7 3v5c0 4.5-3 7.6-7 9-4-1.4-7-4.5-7-9V6z"/>',star:'<path d="M12 3l2.5 5.5L20 9l-4 4 1 6-5-3-5 3 1-6-4-4 5.5-.5z"/>',bld:'<path d="M4 21V7l8-4 8 4v14M9 21v-5h6v5"/>',cap:'<path d="M12 4l9 4-9 4-9-4z M6 10v5c0 1.5 3 3 6 3s6-1.5 6-3v-5"/>'};
-var cy='#4FD9BE',gr='#53E6C2',bl='#86D8C6';
-var sectors=[
- {k:'hh',nm:'الصحة القابضة',sub:'مساران: خصخصة + تخصصي',logo:'cross',off:'p',offT:'ضابط لمسار واحد',stage:3,go:true,st:'بدأ ترحيل البيانات',stc:gr,note:'الخصخصة: جارٍ الترحيل · التخصصي: بانتظار ضابط',
-   subs:[{nm:'مراكز الخصخصة',logo:'cross',off:'y',offT:'ضابط اتصال',stage:3,go:true,st:'بدأ ترحيل البيانات',stc:gr,note:'ضابط ✓ · الترحيل جارٍ'},
-         {nm:'المستشفى التخصصي',logo:'cross',off:'n',offT:'لا يوجد ضابط',stage:0,go:false,st:'بانتظار ضابط اتصال',stc:'#E6C76A',note:'لم يبدأ بعد'}]},
- {k:'mil',nm:'العسكري',sub:'الخدمات الطبية',logo:'shield',off:'y',offT:'ضابط اتصال',stage:2,go:false,st:'جاري فحص جودة البيانات',stc:cy,note:'ضابط اتصال معيّن · الفحص جارٍ',
-   subs:[{nm:'الخدمات الطبية للقوات المسلحة',logo:'shield',off:'y',offT:'ضابط اتصال',stage:2,go:false,st:'جاري فحص جودة البيانات',stc:cy,note:'ضابط ✓ · الفحص جارٍ'}]},
- {k:'sec',nm:'قوى الأمن',sub:'القطاع الطبي',logo:'star',off:'y',offT:'ضابط اتصال',stage:2,go:false,st:'تحت فحص جودة البيانات',stc:cy,note:'ضابط اتصال معيّن · تحت الفحص',
-   subs:[{nm:'القطاع الطبي لقوى الأمن',logo:'star',off:'y',offT:'ضابط اتصال',stage:2,go:false,st:'تحت فحص جودة البيانات',stc:cy,note:'ضابط ✓ · تحت الفحص'}]},
- {k:'uni',nm:'مجلس الجامعات',sub:'المستشفيات الجامعية',logo:'cap',off:'y',offT:'ضابط اتصال',stage:1,go:false,st:'تم تعيين ضابط الاتصال',stc:bl,note:'ضابط معيّن · بانتظار بدء الفحص',
-   subs:[{nm:'المستشفيات الجامعية',logo:'cap',off:'y',offT:'ضابط اتصال',stage:1,go:false,st:'تم تعيين ضابط الاتصال',stc:bl,note:'ضابط ✓ · بانتظار الفحص'}]},
- {k:'pri',nm:'القطاع الخاص',sub:'مستشفيات + مراكز',logo:'bld',off:'y',offT:'ضابط (الفقيه)',stage:2,go:false,st:'جاري فحص جودة البيانات',stc:cy,note:'الفقيه: فحص · استهداف الكبرى · مراكز: تخطيط',
-   subs:[{nm:'مستشفى الفقيه',logo:'bld',off:'y',offT:'ضابط اتصال',stage:2,go:false,st:'جاري فحص جودة البيانات',stc:cy,note:'ضابط ✓ · الفحص جارٍ'},
-         {nm:'المستشفيات الكبرى',logo:'bld',off:'n',offT:'لا يوجد ضابط',stage:0,go:false,st:'قيد الاستهداف',stc:'#E6C76A',note:'جارٍ تحديد الضباط'},
-         {nm:'المراكز الخاصة',logo:'bld',off:'n',offT:'لا يوجد ضابط',stage:0,go:false,st:'قيد التخطيط',stc:'#E6C76A',note:'لم تبدأ بعد'}]}
-];
-var orgMap={'الصحة القابضة':'hh','وزارة الدفاع':'mil','وزارة الداخلية':'sec','الحرس الوطني':'mil','القطاع الخاص':'pri','شؤون الجامعات':'uni'};
+var LOGO={'الصحة القابضة':'cross','العسكري':'shield','قوى الأمن':'star','مجلس الجامعات':'cap','القطاع الخاص':'bld'};
+var orgMap={'الصحة القابضة':'الصحة القابضة','وزارة الدفاع':'العسكري','وزارة الداخلية':'قوى الأمن','الحرس الوطني':'العسكري','القطاع الخاص':'القطاع الخاص','شؤون الجامعات':'مجلس الجامعات'};
 var orgs=[['الصحة القابضة','cross'],['وزارة الدفاع','shield'],['وزارة الداخلية','star'],['الحرس الوطني','shield'],['القطاع الخاص','bld'],['شؤون الجامعات','cap']];
+function colorByStage(s){return s>=3?'#53E6C2':s==2?'#4FD9BE':s==1?'#86D8C6':'#E6C76A';}
+function offText(o){return o==='y'?'ضابط اتصال':(o==='n'?'لا يوجد ضابط':'ضابط لبعض المسارات');}
+
+var SAMPLE={total:'24,179',inq:{m1:'3,580',m2:'3,610',m3:'3,574'},
+ tracks:[
+  ['الصحة القابضة','مراكز الخصخصة','Y',3,'بدأ ترحيل البيانات','ضابط ✓ · الترحيل جارٍ'],
+  ['الصحة القابضة','المستشفى التخصصي','N',0,'بانتظار ضابط اتصال','لم يبدأ بعد'],
+  ['العسكري','الخدمات الطبية للقوات المسلحة','Y',2,'جاري فحص جودة البيانات','ضابط ✓ · الفحص جارٍ'],
+  ['قوى الأمن','القطاع الطبي لقوى الأمن','Y',2,'تحت فحص جودة البيانات','ضابط ✓ · تحت الفحص'],
+  ['مجلس الجامعات','المستشفيات الجامعية','Y',1,'تم تعيين ضابط الاتصال','ضابط ✓ · بانتظار الفحص'],
+  ['القطاع الخاص','مستشفى الفقيه','Y',2,'جاري فحص جودة البيانات','ضابط ✓ · الفحص جارٍ'],
+  ['القطاع الخاص','المستشفيات الكبرى','N',0,'قيد الاستهداف','جارٍ تحديد الضباط'],
+  ['القطاع الخاص','المراكز الخاصة','N',0,'قيد التخطيط','لم تبدأ بعد']
+ ]};
+
+function buildSectors(tracks){
+ var order=[],map={};
+ tracks.forEach(function(r){
+   var sec=String(r[0]).trim(); if(!sec) return;
+   if(!map[sec]){map[sec]={nm:sec,logo:LOGO[sec]||'bld',subs:[]};order.push(sec);}
+   var off=(String(r[2]).toUpperCase().indexOf('Y')>-1||String(r[2]).indexOf('نعم')>-1)?'y':'n';
+   var stage=parseInt(r[3],10)||0;
+   map[sec].subs.push({nm:String(r[1]),logo:LOGO[sec]||'bld',off:off,offT:offText(off),stage:stage,go:stage>=3,st:String(r[4]||''),stc:colorByStage(stage),note:String(r[5]||'')});
+ });
+ return order.map(function(sec){
+   var subs=map[sec].subs; var maxS=Math.max.apply(null,subs.map(function(x){return x.stage;}));
+   var yc=subs.filter(function(x){return x.off==='y';}).length;
+   var off=yc===subs.length?'y':(yc===0?'n':'p');
+   var top=subs.reduce(function(a,b){return b.stage>=a.stage?b:a;});
+   return {nm:sec,logo:map[sec].logo,subs:subs,sub:subs.length+' مسار'+(subs.length>1?'ات':''),
+     off:off,offT:off==='p'?('ضابط لـ'+yc+' من '+subs.length):offText(off),
+     stage:maxS,go:maxS>=3,st:top.st,stc:colorByStage(maxS),
+     note:subs.map(function(x){return x.nm+': '+x.st;}).join(' · ')};
+ });
+}
+var sectors=buildSectors(SAMPLE.tracks);
+var active=null;
+
 var oc=document.getElementById('orgs');
 orgs.forEach(function(o){var d=document.createElement('div');d.className='orgb';
   d.innerHTML='<div class="em"><svg viewBox="0 0 24 24">'+icons[o[1]]+'</svg></div><div class="nm">'+o[0]+'</div>';
@@ -182,16 +207,16 @@ orgs.forEach(function(o){var d=document.createElement('div');d.className='orgb';
 
 function allTracks(){var a=[];sectors.forEach(function(s){s.subs.forEach(function(t){a.push(t);});});return a;}
 function renderPipe(tracks){
-  var buckets=[['بانتظار\nضابط',0],['تم تعيين\nضابط',0],['فحص جودة\nالبيانات',0],['بدء\nالترحيل',0],['مكتمل',0]];
-  tracks.forEach(function(t){buckets[Math.min(t.stage,4)][1]++;});
+  var b=[['بانتظار\nضابط',0],['تم تعيين\nضابط',0],['فحص جودة\nالبيانات',0],['بدء\nالترحيل',0],['مكتمل',0]];
+  tracks.forEach(function(t){b[Math.min(t.stage,4)][1]++;});
   var pe=document.getElementById('pipe');pe.innerHTML='';
-  buckets.forEach(function(b,i){var n=document.createElement('div');n.className='pnode';
-    var cls=b[1]>0?(i>=3?'go':'hot'):'';
-    n.innerHTML='<div class="pc '+cls+'">'+b[1]+'</div><div class="pl">'+b[0].replace('\n','<br>')+'</div>';
-    pe.appendChild(n);if(i<buckets.length-1){var l=document.createElement('div');l.className='pline';pe.appendChild(l);}});
+  b.forEach(function(x,i){var n=document.createElement('div');n.className='pnode';
+    var cls=x[1]>0?(i>=3?'go':'hot'):'';
+    n.innerHTML='<div class="pc '+cls+'">'+x[1]+'</div><div class="pl">'+x[0].replace('\n','<br>')+'</div>';
+    pe.appendChild(n);if(i<b.length-1){var l=document.createElement('div');l.className='pline';pe.appendChild(l);}});
 }
 function stepHTML(s){var g='';for(var i=0;i<4;i++){g+='<div class="seg'+(i<s.stage?(s.go&&i===s.stage-1?' on go':' on'):'')+'"></div>';}return g;}
-function cardHTML(s,cls){return '<div class="card sc '+(cls||'')+'">'+
+function cardHTML(s){return '<div class="card sc">'+
   '<div class="topbar" style="background:'+s.stc+'"></div>'+
   '<div class="em"><svg viewBox="0 0 24 24">'+icons[s.logo]+'</svg></div>'+
   '<div class="snm">'+s.nm+'</div><div class="ssub">'+(s.sub||s.offT)+'</div>'+
@@ -199,20 +224,18 @@ function cardHTML(s,cls){return '<div class="card sc '+(cls||'')+'">'+
   '<div class="step">'+stepHTML(s)+'</div>'+
   '<div class="sstage" style="color:'+s.stc+'">'+s.st+'</div>'+
   '<div class="snote">'+s.note+'</div></div>';}
-var active=null;
 function renderSectors(){
   var se=document.getElementById('secs');se.innerHTML='';
   sectors.forEach(function(s){var w=document.createElement('div');w.innerHTML=cardHTML(s);var el=w.firstChild;
-    el.onclick=function(){setFilter(s.k);};se.appendChild(el);});
+    el.onclick=function(){setFilter(s.nm);};se.appendChild(el);});
   renderPipe(allTracks());
   document.getElementById('filterbar').classList.remove('show');
-  document.getElementById('sectorPill').classList.remove('act');
-  document.getElementById('sectorPill').querySelector('.t').textContent='القطاع: الكل';
+  var p=document.getElementById('sectorPill');p.classList.remove('act');p.querySelector('.t').textContent='القطاع: الكل';
   var at=allTracks();
   document.getElementById('migbadge').textContent=at.length+' مسارات · '+at.filter(function(t){return t.off==='y';}).length+' بضباط اتصال · '+at.filter(function(t){return t.stage>=3;}).length+' بدأ الترحيل';
 }
-function setFilter(k){
-  var s=sectors.filter(function(x){return x.k===k;})[0];if(!s)return;active=k;
+function setFilter(name){
+  var s=sectors.filter(function(x){return x.nm===name;})[0];if(!s)return;active=name;
   var se=document.getElementById('secs');se.innerHTML='';
   s.subs.forEach(function(t){var w=document.createElement('div');w.innerHTML=cardHTML(t);var el=w.firstChild;
     el.onclick=function(){openT(t);};se.appendChild(el);});
@@ -225,6 +248,7 @@ function setFilter(k){
 }
 function clearFilter(){active=null;renderSectors();}
 document.getElementById('sectorPill').onclick=function(){if(active)clearFilter();};
+function bars(r){return r.map(function(x){return '<div class="hb"><div class="n">'+x[0]+'</div><div class="tr"><div class="fl" style="width:'+x[1]+'%"></div></div></div>';}).join('');}
 function openT(t){var m=document.getElementById('modal');
   m.innerHTML='<div class="mt2"><div><h2>'+t.nm+'</h2><div class="mcap">'+t.st+'</div></div><button class="x" onclick="closeM()">×</button></div>'+
     '<div class="ofc '+t.off+'" style="margin-bottom:18px">'+(t.off==='n'?'✗':'✓')+' '+t.offT+'</div>'+
@@ -234,21 +258,35 @@ function openT(t){var m=document.getElementById('modal');
 function closeM(){document.getElementById('ov').classList.remove('show');}
 document.getElementById('ov').onclick=function(e){if(e.target===this)closeM();};
 document.addEventListener('keydown',function(e){if(e.key==='Escape')closeM();});
-renderSectors();
 
-// ===== Live data config (switch mode to 'live' when hosted inside the platform) =====
-var CONFIG={ mode:'sample', apiBase:'https://registry.scot.gov.sa/ords/scot_dev1/dash/', refreshSeconds:60 };
-async function refreshLive(){
-  if(CONFIG.mode!=='live') return;
+/* ===== مصدر البيانات: إكسل على SharePoint =====
+   mode:'sample' = بيانات تجريبية. mode:'excel' = يقرأ من ملف إكسل.
+   excelUrl = رابط تنزيل مباشر لملف الإكسل على SharePoint (نفس الموقع لتفادي CORS).
+   الصفحات المطلوبة في الإكسل: Summary (key/value) و Tracks. */
+var CONFIG={ mode:'sample', excelUrl:'', refreshSeconds:60 };
+function num(v){return (+String(v).replace(/[^0-9.]/g,''))||0;}
+async function loadExcel(){
+  if(CONFIG.mode!=='excel'||!CONFIG.excelUrl||typeof XLSX==='undefined') return;
   try{
-    var s=await fetch(CONFIG.apiBase+'summary',{credentials:'include'}).then(function(r){return r.json();});
-    if(s.total) document.getElementById('kpiTotal').textContent=s.total;
-    if(s.inq){ document.getElementById('q1m1').textContent=s.inq.m1; document.getElementById('q1m2').textContent=s.inq.m2; document.getElementById('q1m3').textContent=s.inq.m3; document.getElementById('q1t').textContent=s.inq.total; }
-    if(s.sectors && s.sectors.length){ sectors=s.sectors; active?setFilter(active):renderSectors(); }
-  }catch(e){ console.warn('[dash] live refresh failed, keeping last data:',e); }
+    var buf=await fetch(CONFIG.excelUrl,{credentials:'include'}).then(function(r){return r.arrayBuffer();});
+    var wb=XLSX.read(buf,{type:'array'});
+    var sm=wb.Sheets['Summary']||wb.Sheets[wb.SheetNames[0]];
+    if(sm){var rows=XLSX.utils.sheet_to_json(sm,{header:1}),kv={};
+      rows.forEach(function(r){if(r[0]!=null)kv[String(r[0]).trim()]=r[1];});
+      if(kv.total!=null)document.getElementById('kpiTotal').textContent=Number(num(kv.total)).toLocaleString('en-US');
+      if(kv.inq_m1!=null){document.getElementById('q1m1').textContent=Number(num(kv.inq_m1)).toLocaleString('en-US');
+        document.getElementById('q1m2').textContent=Number(num(kv.inq_m2)).toLocaleString('en-US');
+        document.getElementById('q1m3').textContent=Number(num(kv.inq_m3)).toLocaleString('en-US');
+        document.getElementById('q1t').textContent=Number(num(kv.inq_m1)+num(kv.inq_m2)+num(kv.inq_m3)).toLocaleString('en-US');}
+    }
+    var ts=wb.Sheets['Tracks'];
+    if(ts){var tr=XLSX.utils.sheet_to_json(ts,{header:1}).slice(1).filter(function(r){return r[0];});
+      if(tr.length){sectors=buildSectors(tr); active?setFilter(active):renderSectors();}}
+  }catch(e){console.warn('[dash] تعذّر تحميل الإكسل، تُعرض آخر بيانات:',e);}
 }
-if(CONFIG.refreshSeconds) setInterval(refreshLive, CONFIG.refreshSeconds*1000);
-refreshLive();
+renderSectors();
+loadExcel();
+if(CONFIG.refreshSeconds) setInterval(loadExcel, CONFIG.refreshSeconds*1000);
 
 </script>
 </body></html>
